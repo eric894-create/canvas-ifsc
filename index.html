@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canvas Aluno - IFSC</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+        .canvas-grid { display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(2, 320px) 180px; gap: 12px; }
+        .block-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; border: 2px solid transparent; background: white; }
+        .block-card:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); border-color: rgba(0,0,0,0.05); }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(4px); z-index: 50; align-items: center; justify-content: center; padding: 20px; }
+        .modal.active { display: flex; }
+        textarea { border: 1px solid #e2e8f0; border-radius: 8px; width: 100%; padding: 12px; font-size: 0.9rem; outline: none; min-height: 120px; color: #475569; }
+        .sub-item { font-size: 11px; color: #94a3b8; padding-left: 36px; border-left: 1px solid #e2e8f0; margin-left: 22px; margin-top: 4px; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden text-slate-800">
+    <aside class="w-80 bg-white border-r border-slate-200 p-6 flex flex-col hidden md:flex overflow-y-auto">
+        <div class="flex items-center gap-2 mb-8">
+            <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center text-white font-bold italic">C</div>
+            <span class="font-extrabold text-xl tracking-tight text-slate-800 uppercase">Canvas Aluno</span>
+        </div>
+        <div class="mb-6"><label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">Seu Nome Completo</label>
+        <input type="text" id="student-name" oninput="localStorage.setItem('canvas_aluno_name', this.value)" placeholder="Digite aqui..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-black"></div>
+        <nav class="space-y-4 mb-8"><div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Estrutura do Projeto</div><div id="side-menu-items"></div></nav>
+        <div class="mt-auto pt-6 border-t">
+            <button onclick="exportData()" class="w-full flex items-center justify-center gap-3 text-white font-bold bg-black hover:bg-slate-800 transition p-4 rounded-xl shadow-lg">
+                <i data-lucide="download" class="w-5 h-5"></i> Entregar Trabalho
+            </button>
+        </div>
+    </aside>
+    <main class="flex-1 overflow-y-auto p-8 relative">
+        <header class="mb-8 border-b border-slate-200 pb-6 flex justify-between items-start">
+            <div><h2 class="text-3xl font-extrabold text-slate-900 uppercase">Business Model Canvas</h2><p class="text-slate-500 text-sm italic">Preencha os blocos para completar seu trabalho.</p></div>
+            <div class="text-right bg-white p-4 rounded-2xl border border-slate-200 shadow-sm min-w-[140px]">
+                <p class="text-[10px] font-bold text-black uppercase tracking-widest mb-1">Progressão</p>
+                <p id="total-score" class="text-3xl font-black text-black leading-none">0 / 90</p>
+                <div class="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden border border-slate-50"><div id="progress-bar" class="bg-black h-2 transition-all duration-700" style="width: 0%"></div></div>
+            </div>
+        </header>
+        <div class="canvas-grid" id="main-grid"></div>
+    </main>
+    <div id="modal" class="modal" onclick="if(event.target == this) closeModal()"><div class="bg-white rounded-3xl w-full max-w-3xl shadow-2xl overflow-hidden"><div id="modal-header" class="p-6 text-white flex justify-between items-center"><div class="flex items-center gap-3"><i id="modal-icon" class="w-6 h-6"></i><h3 id="modal-title" class="text-xl font-bold uppercase">Título</h3></div><button onclick="closeModal()" class="hover:bg-white/20 p-2 rounded-full transition"><i data-lucide="x"></i></button></div><div id="modal-body" class="p-8 space-y-6 max-h-[70vh] overflow-y-auto"></div><div class="p-4 bg-slate-50 border-t flex justify-end"><button onclick="closeModal()" class="bg-black text-white px-10 py-3 rounded-xl font-bold">Concluir</button></div></div></div>
+    <script>
+        const CORES = { azul: "bg-blue-600", verde: "bg-emerald-500", rosa: "bg-rose-500", laranja: "bg-amber-500" };
+        const DATA_STRUCTURE = [
+            { id: "key_partnerships", label: "Parcerias", icon: "handshake", color: CORES.azul, col: "span 2", row: "1 / span 2", subs: ["Parceiros Estratégicos", "Fornecedores-Chave"] },
+            { id: "key_activities", label: "Atividades", icon: "cog", color: CORES.azul, col: "span 2", row: "1", subs: ["Produção e Operações", "Marketing e Vendas"] },
+            { id: "key_resources", label: "Recursos", icon: "box", color: CORES.azul, col: "span 2", row: "2", subs: ["Físicos", "Intelectuais", "Humanos"] },
+            { id: "value_proposition", label: "Proposta de Valor", icon: "lightbulb", color: CORES.rosa, col: "span 2", row: "1 / span 2", subs: ["Problema Identificado", "Solução Proposta", "Diferenciais Competitivos"] },
+            { id: "relationships", label: "Relacionamento", icon: "heart", color: CORES.verde, col: "span 2", row: "1", subs: ["Conquista e Manutenção", "Fidelização Pós-Compra"] },
+            { id: "channels", label: "Canais", icon: "megaphone", color: CORES.verde, col: "span 2", row: "2", subs: ["Distribuição", "Comunicação e Divulgação"] },
+            { id: "customer_segments", label: "Segmentos", icon: "users", color: CORES.verde, col: "span 2", row: "1 / span 2", subs: ["Público-Alvo", "Necessidades e Dores", "Perfil Comportamental"] },
+            { id: "cost_structure", label: "Custos", icon: "wallet", color: CORES.laranja, col: "span 5", row: "3", subs: ["Custos Fixos", "Custos Variáveis"] },
+            { id: "revenue_streams", label: "Receitas", icon: "dollar-sign", color: CORES.laranja, col: "span 5", row: "3", subs: ["Modelo de Receita", "Estratégia de Preços"] }
+        ];
+        function renderUI() {
+            const grid = document.getElementById('main-grid');
+            const menu = document.getElementById('side-menu-items');
+            const saved = JSON.parse(localStorage.getItem('canvas_aluno_data') || '{}');
+            grid.innerHTML = ''; menu.innerHTML = '';
+            DATA_STRUCTURE.forEach(b => {
+                const isComplete = b.subs.some(sub => (saved[`${b.id}_${sub}`] || '').trim().length >= 15);
+                const card = document.createElement('div');
+                card.className = `block-card rounded-2xl p-6 flex flex-col border-t-8 ${b.color.replace('bg-', 'border-')}`;
+                card.style.gridColumn = b.col; card.style.gridRow = b.row; card.onclick = () => openModal(b);
+                card.innerHTML = `<div class="flex items-center justify-between mb-4"><div class="p-2 rounded-lg ${b.color} text-white shadow-lg"><i data-lucide="${b.icon}" class="w-4 h-4"></i></div><span class="text-[9px] font-black uppercase tracking-widest ${isComplete ? 'text-emerald-500' : 'text-slate-300'}">${isComplete ? 'Completo' : 'Pendente'}</span></div><h4 class="font-extrabold text-sm text-slate-800 uppercase tracking-tight">${b.label}</h4>`;
+                grid.appendChild(card);
+                const menuItem = document.createElement('div');
+                menuItem.className = "mb-4";
+                menuItem.innerHTML = `<div class="flex items-center gap-2 text-sm font-bold text-slate-700 cursor-pointer hover:text-black transition" onclick="openModalById('${b.id}')"><i data-lucide="${b.icon}" class="w-4 h-4 ${b.color.replace('bg-', 'text-')}"></i>${b.label}</div><div class="space-y-1 mt-1">${b.subs.map(s => `<div class="sub-item">• ${s}</div>`).join('')}</div>`;
+                menu.appendChild(menuItem);
+            });
+            lucide.createIcons(); updateTotalScore();
+        }
+        function openModal(block) {
+            const modal = document.getElementById('modal');
+            const saved = JSON.parse(localStorage.getItem('canvas_aluno_data') || '{}');
+            document.getElementById('modal-title').innerText = block.label;
+            document.getElementById('modal-header').className = `p-6 text-white flex justify-between items-center ${block.color}`;
+            let bodyHtml = '';
+            block.subs.forEach(sub => {
+                const subId = `${block.id}_${sub}`;
+                bodyHtml += `<div><label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">${sub}</label><textarea oninput="saveContent('${subId}')" id="input-${subId}" placeholder="Escreva sobre ${sub}...">${saved[subId] || ''}</textarea></div>`;
+            });
+            document.getElementById('modal-body').innerHTML = bodyHtml; modal.classList.add('active');
+        }
+        function openModalById(id) { const block = DATA_STRUCTURE.find(b => b.id === id); if(block) openModal(block); }
+        function closeModal() { document.getElementById('modal').classList.remove('active'); renderUI(); }
+        function saveContent(subId) {
+            const val = document.getElementById(`input-${subId}`).value;
+            const data = JSON.parse(localStorage.getItem('canvas_aluno_data') || '{}');
+            data[subId] = val; localStorage.setItem('canvas_aluno_data', JSON.stringify(data)); updateTotalScore();
+        }
+        function updateTotalScore() {
+            const saved = JSON.parse(localStorage.getItem('canvas_aluno_data') || '{}');
+            let total = 0; DATA_STRUCTURE.forEach(b => { if(b.subs.some(sub => (saved[`${b.id}_${sub}`] || '').trim().length >= 15)) total += 10; });
+            document.getElementById('total-score').innerText = `${total} / 90`;
+            document.getElementById('progress-bar').style.width = `${(total / 90) * 100}%`;
+        }
+        function exportData() {
+            const name = document.getElementById('student-name').value || 'Aluno_Sem_Nome';
+            const data = { aluno: name, trabalho: JSON.parse(localStorage.getItem('canvas_aluno_data')), nota: document.getElementById('total-score').innerText };
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Canvas_${name}.json`; a.click();
+        }
+        renderUI(); document.getElementById('student-name').value = localStorage.getItem('canvas_aluno_name') || '';
+    </script>
+</body>
+</html>
